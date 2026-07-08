@@ -1,0 +1,136 @@
+profile_id: stennis-ship
+scenario: second_stage_factory_to_stennis
+labels:
+  - DEMO
+  - NOT_RELATIVITY_OFFICIAL
+  - SYNTHETIC_DAG
+
+transport_window:
+  earliest_depart_h: 336
+  latest_depart_h: 500
+
+release_wave:
+  parts_released_month: 1455
+  demo_subset: 24
+  max_wave_backlog: 12
+
+print_cells:
+  - { id: A, name: stargate-cell-a, max_queue_wait_h: 72 }
+  - { id: B, name: stargate-cell-b, max_queue_wait_h: 72 }
+  - { id: C, name: stargate-cell-c, max_queue_wait_h: 96 }
+
+alloy_profiles:
+  - { id: Al-LP-DED-01, label: "ASSUMPTION — generic Al DED class" }
+
+constraints:
+  max_queue_wait_h: 72
+  require_genome_chain: false
+  twin_tolerance_rev: exact
+
+nodes:
+  - id: DR-S2-STRUCTURE-PKG
+    type: design_release
+    duration_h: 24
+    predecessors: []
+
+  - id: DR-S2-AVIONICS-PKG
+    type: design_release
+    duration_h: 16
+    predecessors: []
+
+  - id: DR-S2-FLUIDS-PKG
+    type: design_release
+    duration_h: 12
+    predecessors: []
+
+  - id: PJ-THRUST-RING
+    type: print_job
+    cell: A
+    alloy_profile: Al-LP-DED-01
+    duration_h: 110
+    design_rev: R3
+    as_built_rev: R4
+    sim_rev: R3
+    predecessors: [DR-S2-STRUCTURE-PKG]
+
+  - id: PJ-AFT-DOME
+    type: print_job
+    cell: B
+    alloy_profile: Al-LP-DED-01
+    duration_h: 96
+    design_rev: R2
+    predecessors: [DR-S2-STRUCTURE-PKG]
+
+  - id: PJ-FEEDLINE-LOX
+    type: print_job
+    cell: A
+    alloy_profile: Al-LP-DED-01
+    duration_h: 48
+    design_rev: R1
+    predecessors: [DR-S2-FLUIDS-PKG]
+
+  - id: NDT-UT-THRUST-RING
+    type: ndt_gate
+    method: UT
+    duration_h: 8
+    predecessors: [PJ-THRUST-RING]
+
+  - id: NDT-UT-AFT-DOME
+    type: ndt_gate
+    method: UT
+    duration_h: 8
+    predecessors: [PJ-AFT-DOME]
+
+  - id: FR-THRUST-RING
+    type: flight_release
+    duration_h: 4
+    design_rev: R3
+    predecessors: [NDT-UT-THRUST-RING]
+
+  - id: FR-AFT-DOME
+    type: flight_release
+    duration_h: 4
+    design_rev: R2
+    predecessors: [NDT-UT-AFT-DOME]
+
+  - id: INT-THRUST-STRUCTURE
+    type: integration
+    duration_h: 40
+    predecessors: [FR-THRUST-RING, FR-AFT-DOME]
+
+  - id: INT-FLUIDS-SYSTEMS
+    type: integration
+    duration_h: 32
+    predecessors: [PJ-FEEDLINE-LOX, INT-THRUST-STRUCTURE]
+
+  - id: INT-AVIONICS-HARNESSES
+    type: integration
+    duration_h: 28
+    predecessors: [DR-S2-AVIONICS-PKG, FR-THRUST-RING]
+
+  - id: INT-RACEWAY-HARDWARE
+    type: integration
+    duration_h: 20
+    predecessors: [INT-FLUIDS-SYSTEMS, INT-AVIONICS-HARNESSES]
+
+  - id: CHK-S2-FACTORY-FINAL
+    type: checkout
+    duration_h: 12
+    signoff: [quality-lead, ops-lead]
+    signoffs_satisfied: [quality-lead]
+    predecessors: [INT-RACEWAY-HARDWARE]
+
+  - id: TRN-PORT-LB
+    type: transport
+    duration_h: 8
+    predecessors: [CHK-S2-FACTORY-FINAL]
+
+  - id: TRN-SEA-STENNIS
+    type: transport
+    duration_h: 160
+    predecessors: [TRN-PORT-LB]
+
+  - id: TSP-A2-ECS-READY
+    type: test_stand_prep
+    duration_h: 520
+    predecessors: []

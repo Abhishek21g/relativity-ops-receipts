@@ -1,0 +1,108 @@
+profile_id: powder-to-pad-compiler
+scenario: powder_to_pad_genome_chain
+labels:
+  - DEMO
+  - NOT_RELATIVITY_OFFICIAL
+  - SYNTHETIC_DAG
+  - POWDER_TO_PAD_COMPILER
+
+transport_window:
+  earliest_depart_h: 400
+  latest_depart_h: 720
+
+release_wave:
+  parts_released_month: 1455
+  demo_subset: 8
+  max_wave_backlog: 8
+
+print_cells:
+  - { id: A, name: stargate-cell-a, max_queue_wait_h: 48 }
+  - { id: B, name: stargate-cell-b, max_queue_wait_h: 48 }
+
+alloy_profiles:
+  - { id: Al-LP-DED-01, label: "ASSUMPTION — generic Al DED class" }
+  - { id: Cu-Ni-DED-01, label: "ASSUMPTION — generic CuNi DED class" }
+
+constraints:
+  max_queue_wait_h: 48
+  require_genome_chain: true
+  twin_tolerance_rev: exact
+
+nodes:
+  - id: DR-ROOT-STRUCTURE
+    type: design_release
+    duration_h: 8
+    predecessors: []
+
+  - id: PJ-THRUST-RING
+    type: print_job
+    cell: A
+    alloy_profile: Al-LP-DED-01
+    duration_h: 80
+    design_rev: R1
+    powder_lot: LOT-2026-ASSUMPTION-001
+    predecessors: [DR-ROOT-STRUCTURE]
+
+  - id: PJ-FEEDLINE-PRIMARY
+    type: print_job
+    cell: B
+    alloy_profile: Cu-Ni-DED-01
+    duration_h: 56
+    design_rev: R1
+    powder_lot: LOT-2026-ASSUMPTION-002
+    genome_parent: PJ-THRUST-RING
+    predecessors: [PJ-THRUST-RING]
+
+  - id: PJ-BRACKET-AUX
+    type: print_job
+    cell: A
+    alloy_profile: Al-LP-DED-01
+    duration_h: 24
+    design_rev: R1
+    predecessors: [PJ-THRUST-RING]
+
+  - id: NDT-UT-THRUST-RING
+    type: ndt_gate
+    method: UT
+    duration_h: 6
+    predecessors: [PJ-THRUST-RING]
+
+  - id: NDT-UT-FEEDLINE
+    type: ndt_gate
+    method: UT
+    duration_h: 6
+    predecessors: [PJ-FEEDLINE-PRIMARY]
+
+  - id: FR-THRUST-RING
+    type: flight_release
+    duration_h: 2
+    design_rev: R1
+    predecessors: [NDT-UT-THRUST-RING]
+
+  - id: FR-FEEDLINE
+    type: flight_release
+    duration_h: 2
+    design_rev: R1
+    predecessors: [NDT-UT-FEEDLINE]
+
+  - id: INT-STAGE-MATE
+    type: integration
+    duration_h: 36
+    predecessors: [FR-THRUST-RING, FR-FEEDLINE, PJ-BRACKET-AUX]
+
+  - id: CHK-FACTORY-FINAL
+    type: checkout
+    duration_h: 8
+    signoff: [quality-lead]
+    signoffs_satisfied: [quality-lead]
+    predecessors: [INT-STAGE-MATE]
+
+  - id: TRN-PORT-LB
+    type: transport
+    duration_h: 6
+    predecessors: [CHK-FACTORY-FINAL]
+
+  - id: TRN-SEA-STENNIS
+    type: transport
+    duration_h: 140
+    predecessors: [TRN-PORT-LB]
