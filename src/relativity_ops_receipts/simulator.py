@@ -173,22 +173,27 @@ def _build_genome_chain(profile: Profile, enabled: bool) -> dict:
         return {"enabled": False, "parts_attested": 0, "chain_intact": None, "records": []}
     attested = 0
     broken = False
-    records: list[dict[str, str]] = []
-    for node in profile.nodes.values():
-        if node.type != "print_job":
-            continue
+    records_by_id: dict[str, dict[str, str]] = {}
+    print_jobs = [n for n in profile.nodes.values() if n.type == "print_job"]
+    for node in print_jobs:
         if not node.powder_lot:
             broken = True
             continue
+        if node.genome_parent:
+            parent = profile.nodes.get(node.genome_parent)
+            if parent is None or not parent.powder_lot:
+                broken = True
         payload = f"{node.id}:{node.powder_lot}:{node.design_rev}:{node.genome_parent or ''}"
         digest = hashlib.sha256(payload.encode()).hexdigest()[:16]
-        records.append({"part_id": node.id, "genome_hash": digest, "parent": node.genome_parent or ""})
+        records_by_id[node.id] = {"part_id": node.id, "genome_hash": digest, "parent": node.genome_parent or ""}
         attested += 1
+    if print_jobs and attested < len(print_jobs):
+        broken = True
     return {
         "enabled": True,
         "parts_attested": attested,
         "chain_intact": not broken and attested > 0,
-        "records": records,
+        "records": list(records_by_id.values()),
     }
 
 

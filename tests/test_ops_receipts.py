@@ -94,7 +94,10 @@ def test_compiler_genome_chain(compiler_profile):
     manifest = build_manifest(EXAMPLES / "powder-to-pad-compiler.yaml", compile_genome=True)
     receipt = simulate(compiler_profile, manifest)
     assert receipt.genome_chain["enabled"] is True
-    assert receipt.genome_chain["parts_attested"] >= 2
+    assert receipt.genome_chain["parts_attested"] == 3
+    assert receipt.genome_chain["chain_intact"] is True
+    assert not any(f.rule_id == "MISSING_PRINT_GENOME" for f in receipt.doctor_findings)
+    assert not any(f.rule_id == "GENOME_CHAIN_BROKEN" for f in receipt.doctor_findings)
 
 
 def test_missing_genome_when_required(compiler_profile):

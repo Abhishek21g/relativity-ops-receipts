@@ -59,6 +59,8 @@ nodes:
     alloy_profile: Al-LP-DED-01
     duration_h: 24
     design_rev: R1
+    powder_lot: LOT-2026-ASSUMPTION-003
+    genome_parent: PJ-THRUST-RING
     predecessors: [PJ-THRUST-RING]
 
   - id: NDT-UT-THRUST-RING
